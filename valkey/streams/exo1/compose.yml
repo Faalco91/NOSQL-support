@@ -1,0 +1,34 @@
+services:
+  node-installer:
+    image: node:24-alpine
+    working_dir: /home/node/project
+    volumes:
+      - .:/home/node/project
+    command: npm ci
+
+  app:
+    image: node:24-alpine
+    working_dir: /home/node/project
+    volumes:
+      - .:/home/node/project
+    command: npm run start:valkey
+    depends_on:
+      valkey:
+        condition: service_healthy
+      node-installer:
+        condition: service_completed_successfully
+    environment:
+      VALKEY_HOST: valkey
+
+  valkey:
+    image: valkey/valkey:9.1.2-alpine
+    volumes:
+      - valkey_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      timeout: 1s
+      retries: 15
+
+volumes:
+  valkey_data:
